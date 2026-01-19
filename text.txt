@@ -1,1 +1,57 @@
-hello this is second git hub
+WEBSOCKET ERROR ANALYSIS - "unknown action"
+============================================
+
+PROBLEM:
+--------
+When dispatching fetchCategories(), you get:
+{status: 'failed', message: 'unknown action'}
+
+This error comes from your BACKEND WebSocket server at line 90 of WebSocketClient.ts.
+
+ROOT CAUSE:
+-----------
+In categoriesSlice.ts (line 24), you're using:
+  apiClient.send<Category[]>("query", { query: "fintrabit.instrument_categories..." })
+
+This sends to the backend:
+  { rid: "uuid", target: "query", payload: { query: "..." } }
+
+Your backend doesn't recognize "query" as a valid target/action.
+
+SOLUTION:
+---------
+You need to change the target parameter to what your backend expects.
+
+Common options for FinTrabit-style APIs:
+
+Option 1: Use "execute" as target
+  const response = await apiClient.send<Category[]>("execute", {
+    query: "fintrabit.instrument_categories[type=\"static\"].name"
+  });
+
+Option 2: Use "request" as target
+  const response = await apiClient.send<Category[]>("request", {
+    query: "fintrabit.instrument_categories[type=\"static\"].name"
+  });
+
+Option 3: Use "api" as target
+  const response = await apiClient.send<Category[]>("api", {
+    query: "fintrabit.instrument_categories[type=\"static\"].name"
+  });
+
+Option 4: Query string as target (no nested query)
+  const response = await apiClient.send<Category[]>(
+    "fintrabit.instrument_categories[type=\"static\"].name",
+    {}
+  );
+
+HOW TO FIND THE CORRECT TARGET:
+--------------------------------
+1. Check your backend API documentation
+2. Look at successful WebSocket messages in browser DevTools (Network > WS tab)
+3. Check backend code for valid action handlers
+4. Ask your backend team what the correct target/action name is
+
+RECOMMENDED NEXT STEP:
+----------------------
+Try each option above one by one, or check your backend documentation/code.
